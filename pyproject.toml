@@ -1,0 +1,36 @@
+[project]
+name = "beai"
+version = "0.1.0"
+description = "Add your description here"
+authors = [
+    { name = "Ircham Aji Nugroho", email = "irchamajin@gmail.com" }
+]
+dependencies = [
+    "django>=5.2.6",
+    "django-environ>=0.12.0",
+    "pillow>=11.3.0",
+    "byteplus-python-sdk-v2>=3.0.12",
+    "httpx>=0.28.1",
+    "pydantic>=2.11.9",
+    "pdfplumber>=0.11.7",
+    "python-docx>=1.2.0",
+    "pandas>=2.3.3",
+    "openpyxl>=3.1.5",
+    "whitenoise>=6.11.0",
+]
+readme = "README.md"
+requires-python = ">= 3.8"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.rye]
+managed = true
+dev-dependencies = []
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/beai"]

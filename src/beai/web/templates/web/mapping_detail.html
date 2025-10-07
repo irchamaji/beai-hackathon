@@ -1,0 +1,333 @@
+{% extends 'web/base.html' %}
+
+{% block title %}Mapping Detail - Evidence Document Mapping{% endblock %}
+
+{% block content %}
+<div style="max-width: 1400px; margin: 0 auto; padding: 20px;">
+    <!-- Header -->
+    <div style="margin-bottom: 30px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+            <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0;">
+                <a href="{% url 'mapping_list' %}" 
+                   style="color: #6b7280; text-decoration: none; display: flex; align-items: center; padding: 4px;"
+                   onmouseover="this.style.color='#374151'" 
+                   onmouseout="this.style.color='#6b7280'"
+                   title="Back to mappings">
+                    <i class="fa-solid fa-arrow-left" style="font-size: 20px;" aria-hidden="true"></i>
+                </a>
+                <h1 style="margin: 0; color: #1a1a1a; font-size: 32px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Mapping Details</h1>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div style="display: flex; gap: 12px; flex-shrink: 0;">
+                {% if mapping.mapping_status != 'verified' %}
+                <form method="post" action="{% url 'mapping_verify' mapping.id %}" style="margin: 0;">
+                    {% csrf_token %}
+                    <button type="submit" style="display: inline-flex; align-items: center; gap: 8px; padding: 12px 24px; background: #10b981; color: white; border: none; border-radius: 8px; font-weight: 500; font-size: 14px; cursor: pointer; transition: background 0.2s;"
+                            onmouseover="this.style.background='#059669'" 
+                            onmouseout="this.style.background='#10b981'">
+                        <i class="fa-solid fa-circle-check" style="font-size: 16px;" aria-hidden="true"></i>
+                        Verify
+                    </button>
+                </form>
+                {% endif %}
+                
+                {% if mapping.mapping_status != 'rejected' %}
+                <button onclick="showRejectDialog()" style="display: inline-flex; align-items: center; gap: 8px; padding: 12px 24px; background: #fee2e2; color: #991b1b; border: none; border-radius: 8px; font-weight: 500; font-size: 14px; cursor: pointer; transition: background 0.2s;"
+                        onmouseover="this.style.background='#fecaca'" 
+                        onmouseout="this.style.background='#fee2e2'">
+                    <i class="fa-solid fa-circle-xmark" style="font-size: 16px;" aria-hidden="true"></i>
+                    Reject
+                </button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Status & Confidence Badges -->
+    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 30px;">
+        <!-- Status Badge -->
+        {% if mapping.mapping_status == 'verified' %}
+            <span style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; background: #d1fae5; color: #065f46; border-radius: 6px; font-size: 14px; font-weight: 600;">
+                <i class="fa-solid fa-circle-check" style="font-size: 14px;" aria-hidden="true"></i>
+                Verified
+            </span>
+        {% elif mapping.mapping_status == 'rejected' %}
+            <span style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; background: #fee2e2; color: #991b1b; border-radius: 6px; font-size: 14px; font-weight: 600;">
+                <i class="fa-solid fa-circle-xmark" style="font-size: 14px;" aria-hidden="true"></i>
+                Rejected
+            </span>
+        {% else %}
+            <span style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; background: #dbeafe; color: #1e40af; border-radius: 6px; font-size: 14px; font-weight: 600;">
+                <i class="fa-solid fa-robot" style="font-size: 14px;" aria-hidden="true"></i>
+                AI-Mapped
+            </span>
+        {% endif %}
+        
+        <!-- Confidence Badge -->
+        {% if mapping.confidence_score >= 0.7 %}
+            <span style="padding: 6px 16px; background: #d1fae5; color: #065f46; border-radius: 6px; font-size: 14px; font-weight: 600;">
+                {% widthratio mapping.confidence_score 1 100 %}% Confidence
+            </span>
+        {% elif mapping.confidence_score >= 0.4 %}
+            <span style="padding: 6px 16px; background: #fef3c7; color: #92400e; border-radius: 6px; font-size: 14px; font-weight: 600;">
+                {% widthratio mapping.confidence_score 1 100 %}% Confidence
+            </span>
+        {% else %}
+            <span style="padding: 6px 16px; background: #fee2e2; color: #991b1b; border-radius: 6px; font-size: 14px; font-weight: 600;">
+                {% widthratio mapping.confidence_score 1 100 %}% Confidence
+            </span>
+        {% endif %}
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px;">
+        <!-- Left Column: Question & Document Info -->
+        <div style="display: flex; flex-direction: column; gap: 20px;">
+            <!-- Question Card -->
+            <div style="background: white; border: 1px solid #e5e7eb; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                <!-- Row 1: Header -->
+                <h2 style="margin: 0 0 16px 0; color: #1a1a1a; font-size: 20px; font-weight: 600; display: flex; align-items: center; gap: 8px;">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                        <circle cx="10" cy="10" r="8" stroke="#2563eb" stroke-width="2"/>
+                        <path d="M10 6v4M10 14h.01" stroke="#2563eb" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                    Question
+                </h2>
+                
+                <!-- Row 2: Question Number | Question Text -->
+                <div style="display: grid; grid-template-columns: auto 1fr; gap: 12px; margin-bottom: 16px; align-items: start;">
+                    <span style="display: inline-block; padding: 4px 10px; background: #f3f4f6; color: #374151; border-radius: 6px; font-size: 13px; font-weight: 600;">
+                        Q{{ mapping.question.question_number }}
+                    </span>
+                    <div style="color: #2563eb; font-size: 15px; line-height: 1.6; font-weight: 600;">
+                        {{ mapping.question.question_text }}
+                    </div>
+                </div>
+                
+                <!-- Row 3: Helper Text -->
+                {% if mapping.question.helper_text %}
+                <div style="color: #6b7280; font-size: 14px; line-height: 1.6; margin-bottom: 16px;">
+                    {{ mapping.question.helper_text }}
+                </div>
+                {% endif %}
+                
+                <!-- Row 4: View Question Details -->
+                <div>
+                    <a href="{% url 'question_detail' mapping.question.id %}" style="color: #2563eb; text-decoration: none; font-weight: 500; font-size: 14px;"
+                       onmouseover="this.style.textDecoration='underline'" 
+                       onmouseout="this.style.textDecoration='none'">
+                        View Question Details →
+                    </a>
+                </div>
+            </div>
+
+            <!-- Document Card -->
+            <div style="background: white; border: 1px solid #e5e7eb; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                <h2 style="margin: 0 0 16px 0; color: #1a1a1a; font-size: 20px; font-weight: 600; display: flex; align-items: center; gap: 8px;">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                        <path d="M11 3H5.5A1.5 1.5 0 004 4.5v11A1.5 1.5 0 005.5 17h9a1.5 1.5 0 001.5-1.5V9l-5-6z" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M11 3v6h5" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    Document
+                </h2>
+                
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+                    <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                        <rect x="6" y="4" width="16" height="20" rx="2" fill="#ef4444" opacity="0.1"/>
+                        <path d="M17 4H10a2 2 0 00-2 2v16a2 2 0 002 2h8a2 2 0 002-2V10l-4-6z" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M17 4v6h4" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <div>
+                        <div style="font-weight: 600; color: #374151; font-size: 15px; margin-bottom: 2px;">{{ mapping.document.filename }}</div>
+                        <div style="color: #6b7280; font-size: 13px;">{{ mapping.document.file_type|upper }} • Uploaded {{ mapping.document.created_at|date:"M d, Y" }}</div>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 16px;">
+                    <a href="{% url 'document_detail' mapping.document.id %}" style="color: #2563eb; text-decoration: none; font-weight: 500; font-size: 14px;"
+                       onmouseover="this.style.textDecoration='underline'" 
+                       onmouseout="this.style.textDecoration='none'">
+                        View Document Details →
+                    </a>
+                </div>
+            </div>
+
+            <!-- Mapping Metadata -->
+            <div style="background: white; border: 1px solid #e5e7eb; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                <h2 style="margin: 0 0 16px 0; color: #1a1a1a; font-size: 20px; font-weight: 600;">Metadata</h2>
+                
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    <div>
+                        <div style="color: #6b7280; font-size: 12px; margin-bottom: 4px;">Mapped At</div>
+                        <div style="color: #374151; font-size: 14px; font-weight: 500;">{{ mapping.mapped_at|date:"F d, Y" }} at {{ mapping.mapped_at|date:"g:i A" }}</div>
+                    </div>
+                    
+                    <div>
+                        <div style="color: #6b7280; font-size: 12px; margin-bottom: 4px;">Mapping ID</div>
+                        <div style="color: #374151; font-size: 14px; font-family: monospace;">#{{ mapping.id }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Summary & Evidence -->
+        <div style="display: flex; flex-direction: column; gap: 20px;">
+            <!-- Document Summary -->
+            <div style="background: white; border: 1px solid #e5e7eb; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                <h2 style="margin: 0 0 16px 0; color: #1a1a1a; font-size: 20px; font-weight: 600;">AI-Generated Summary</h2>
+                
+                <div style="background: #f9fafb; border-left: 3px solid #3b82f6; padding: 16px; border-radius: 4px;">
+                    <div style="color: #374151; font-size: 14px; line-height: 1.8;">{{ mapping.document_summary }}</div>
+                </div>
+            </div>
+
+            <!-- Evidence Locations -->
+            <div style="background: white; border: 1px solid #e5e7eb; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                <h2 style="margin: 0 0 16px 0; color: #1a1a1a; font-size: 20px; font-weight: 600;">Evidence Locations</h2>
+                
+                {% if mapping.evidence_locations %}
+                    <div style="display: flex; flex-direction: column; gap: 16px;">
+                        {% for evidence in mapping.evidence_locations %}
+                        <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px;">
+                            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 10px;">
+                                <span style="padding: 3px 8px; background: #dbeafe; color: #1e40af; border-radius: 4px; font-size: 11px; font-weight: 600;">
+                                    Page {{ evidence.page }}
+                                </span>
+                            </div>
+                            
+                            <div style="background: white; padding: 12px; border-radius: 6px; margin-bottom: 10px;">
+                                <div style="color: #374151; font-size: 13px; line-height: 1.6; font-family: 'SF Mono', Monaco, monospace;">
+                                    "{{ evidence.text }}"
+                                </div>
+                            </div>
+                            
+                            <div style="color: #6b7280; font-size: 13px; line-height: 1.5;">
+                                <strong style="color: #374151;">Relevance:</strong> {{ evidence.relevance }}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div style="background: #fef3c7; border: 1px solid #fcd34d; border-radius: 8px; padding: 16px; text-align: center; color: #92400e;">
+                        No specific evidence locations provided
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Notes Section -->
+            {% comment %} <div style="background: white; border: 1px solid #e5e7eb; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                <h2 style="margin: 0 0 16px 0; color: #1a1a1a; font-size: 20px; font-weight: 600;">Notes</h2>
+                
+                {% if mapping.notes %}
+                    <div style="background: #f9fafb; border-radius: 8px; padding: 16px; margin-bottom: 16px;">
+                        <div style="color: #374151; font-size: 14px; line-height: 1.6; white-space: pre-wrap;">{{ mapping.notes }}</div>
+                    </div>
+                {% else %}
+                    <div style="color: #9ca3af; font-size: 14px; font-style: italic; margin-bottom: 16px;">No notes yet</div>
+                {% endif %}
+                
+                <button onclick="showNotesDialog()" style="padding: 8px 16px; background: #f3f4f6; color: #374151; border: none; border-radius: 6px; font-weight: 500; cursor: pointer; transition: background 0.2s;"
+                        onmouseover="this.style.background='#e5e7eb'" 
+                        onmouseout="this.style.background='#f3f4f6'">
+                    {% if mapping.notes %}Edit Notes{% else %}Add Notes{% endif %}
+                </button>
+            </div> {% endcomment %}
+        </div>
+    </div>
+
+    <!-- Related Mappings -->
+    {% if related_mappings %}
+    <div style="margin-top: 30px; background: white; border: 1px solid #e5e7eb; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+        <h2 style="margin: 0 0 16px 0; color: #1a1a1a; font-size: 20px; font-weight: 600;">Other Mappings for This Document</h2>
+        
+        <div style="display: grid; gap: 12px;">
+            {% for related in related_mappings %}
+            <a href="{% url 'mapping_detail' related.id %}" style="display: flex; justify-content: space-between; align-items: center; padding: 14px; background: #f9fafb; border-radius: 8px; text-decoration: none; transition: background 0.2s;"
+               onmouseover="this.style.background='#f3f4f6'" 
+               onmouseout="this.style.background='#f9fafb'">
+                <div style="flex: 1; min-width: 0;">
+                    <div style="color: #2563eb; font-weight: 500; margin-bottom: 4px;">Q{{ related.question.question_number }}</div>
+                    <div style="color: #6b7280; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                        {{ related.question.question_text|truncatewords:15 }}
+                    </div>
+                </div>
+                <span style="padding: 4px 10px; background: {% if related.confidence_score >= 0.7 %}#d1fae5{% elif related.confidence_score >= 0.4 %}#fef3c7{% else %}#fee2e2{% endif %}; color: {% if related.confidence_score >= 0.7 %}#065f46{% elif related.confidence_score >= 0.4 %}#92400e{% else %}#991b1b{% endif %}; border-radius: 6px; font-size: 12px; font-weight: 600;">
+                    {% widthratio related.confidence_score 1 100 %}%
+                </span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Reject Dialog -->
+<div id="rejectDialog" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+    <div style="background: white; border-radius: 12px; padding: 30px; max-width: 500px; width: 90%; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);">
+        <h3 style="margin: 0 0 16px 0; color: #1a1a1a; font-size: 22px; font-weight: 600;">Reject Mapping</h3>
+        <p style="margin: 0 0 20px 0; color: #6b7280; font-size: 14px;">Please provide a reason for rejecting this mapping (optional but recommended):</p>
+        
+        <form method="post" action="{% url 'mapping_reject' mapping.id %}">
+            {% csrf_token %}
+            <textarea name="notes" rows="4" placeholder="Reason for rejection..." style="width: 100%; padding: 12px; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 14px; font-family: inherit; margin-bottom: 20px; resize: vertical;"></textarea>
+            
+            <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                <button type="button" onclick="hideRejectDialog()" style="padding: 10px 20px; background: #f3f4f6; color: #374151; border: none; border-radius: 8px; font-weight: 500; cursor: pointer;">
+                    Cancel
+                </button>
+                <button type="submit" style="padding: 10px 20px; background: #ef4444; color: white; border: none; border-radius: 8px; font-weight: 500; cursor: pointer;">
+                    Reject Mapping
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Notes Dialog -->
+<div id="notesDialog" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+    <div style="background: white; border-radius: 12px; padding: 30px; max-width: 600px; width: 90%; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);">
+        <h3 style="margin: 0 0 16px 0; color: #1a1a1a; font-size: 22px; font-weight: 600;">Update Notes</h3>
+        
+        <form method="post" action="{% url 'mapping_update_notes' mapping.id %}">
+            {% csrf_token %}
+            <textarea name="notes" rows="6" placeholder="Add your notes here..." style="width: 100%; padding: 12px; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 14px; font-family: inherit; margin-bottom: 20px; resize: vertical;">{{ mapping.notes }}</textarea>
+            
+            <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                <button type="button" onclick="hideNotesDialog()" style="padding: 10px 20px; background: #f3f4f6; color: #374151; border: none; border-radius: 8px; font-weight: 500; cursor: pointer;">
+                    Cancel
+                </button>
+                <button type="submit" style="padding: 10px 20px; background: #2563eb; color: white; border: none; border-radius: 8px; font-weight: 500; cursor: pointer;">
+                    Save Notes
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function showRejectDialog() {
+    document.getElementById('rejectDialog').style.display = 'flex';
+}
+
+function hideRejectDialog() {
+    document.getElementById('rejectDialog').style.display = 'none';
+}
+
+function showNotesDialog() {
+    document.getElementById('notesDialog').style.display = 'flex';
+}
+
+function hideNotesDialog() {
+    document.getElementById('notesDialog').style.display = 'none';
+}
+
+// Close dialogs when clicking outside
+document.getElementById('rejectDialog').addEventListener('click', function(e) {
+    if (e.target === this) hideRejectDialog();
+});
+
+document.getElementById('notesDialog').addEventListener('click', function(e) {
+    if (e.target === this) hideNotesDialog();
+});
+</script>
+{% endblock %}

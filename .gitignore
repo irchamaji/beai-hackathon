@@ -1,0 +1,22 @@
+# python generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+.venv
+.env
+.env.production
+
+markdowns/
+sample-doc/
+logs/
+
+deploy.sh
+fix-nginx-ssl.sh
+init-letsencrypt.sh
+
+default.conf
+default.conf.http-only

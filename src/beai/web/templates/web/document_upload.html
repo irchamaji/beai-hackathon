@@ -1,0 +1,298 @@
+{% extends 'web/base.html' %}
+
+{% block title %}Upload Documents - Evidence Document Mapping{% endblock %}
+
+{% block content %}
+<div style="max-width: 900px; margin: 0 auto; padding: 20px;">
+    <!-- Header -->
+    <div style="margin-bottom: 30px;">
+        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 10px;">
+            <a href="{% url 'document_list' %}" 
+               style="color: #6b7280; text-decoration: none; display: flex; align-items: center;"
+               onmouseover="this.style.color='#374151'" 
+               onmouseout="this.style.color='#6b7280'">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                    <path d="M12 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </a>
+            <h1 style="margin: 0; color: #1a1a1a; font-size: 32px;">Upload Documents</h1>
+        </div>
+        <p style="margin: 0; color: #666; font-size: 16px;">Upload evidence documents for processing and mapping</p>
+    </div>
+
+    <!-- Upload Form -->
+    <div style="background: white; border: 1px solid #e5e7eb; border-radius: 12px; padding: 30px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+        <form method="post" enctype="multipart/form-data" id="uploadForm">
+            {% csrf_token %}
+            
+            <!-- Drag & Drop Area -->
+            <div id="dropArea" 
+                 style="border: 2px dashed #d1d5db; border-radius: 12px; padding: 30px 20px; text-align: center; background: #f9fafb; transition: all 0.3s; cursor: pointer;"
+                 onclick="document.getElementById('fileInput').click()">
+                
+                <svg width="64" height="64" viewBox="0 0 64 64" fill="none" style="margin: 0 auto 20px; display: block;">
+                    <path d="M32 42V22M22 32h20" stroke="#9ca3af" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M52 42v8a4 4 0 01-4 4H16a4 4 0 01-4-4v-8M42 20l-10-10-10 10" stroke="#9ca3af" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                
+                <h3 style="margin: 0 0 12px 0; color: #374151; font-size: 20px; font-weight: 600;">
+                    Drop files here or click to browse
+                </h3>
+                <p style="margin: 0; color: #6b7280; font-size: 14px;">
+                    Supports PDF, Images, Word, Excel, CSV, and Text files
+                </p>
+                <p style="margin: 8px 0 0 0; color: #9ca3af; font-size: 13px;">
+                    Maximum file size: 30MB
+                </p>
+                
+                <input type="file" 
+                       id="fileInput" 
+                       name="files" 
+                       multiple 
+                       accept=".pdf,.jpg,.jpeg,.png,.docx,.doc,.xlsx,.xls,.csv,.txt" 
+                       style="display: none;"
+                       onchange="handleFiles(this.files)">
+            </div>
+
+            <!-- Selected Files List -->
+            <div id="fileList" style="margin-top: 20px; display: none;">
+                <h4 style="margin: 0 0 12px 0; color: #374151; font-size: 16px; font-weight: 600;">Selected Files</h4>
+                <div id="fileListContent" style="display: flex; flex-direction: column; gap: 8px;"></div>
+            </div>
+
+            <!-- Upload Button -->
+            <div style="margin-top: 30px; display: flex; gap: 12px; justify-content: flex-end;">
+                <a href="{% url 'document_list' %}" 
+                   style="padding: 12px 24px; background: white; border: 1px solid #e5e7eb; color: #374151; border-radius: 8px; text-decoration: none; font-weight: 500; transition: background 0.2s;"
+                   onmouseover="this.style.background='#f9fafb'" 
+                   onmouseout="this.style.background='white'">
+                    Cancel
+                </a>
+                <button type="submit" 
+                        id="uploadButton"
+                        disabled
+                        style="padding: 12px 24px; background: #d1d5db; color: white; border: none; border-radius: 8px; font-weight: 500; cursor: not-allowed; transition: background 0.2s;">
+                    Upload Documents
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Instructions -->
+    <div style="margin-top: 30px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px; padding: 20px;">
+        <h4 style="margin: 0 0 12px 0; color: #1e40af; font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px;">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="2"/>
+                <path d="M10 6v4M10 14h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            Instructions
+        </h4>
+        <ul style="margin: 0; padding-left: 20px; color: #1e40af; font-size: 14px; line-height: 1.8;">
+            <li>You can upload multiple documents at once</li>
+            <li>Supported formats: PDF, Images (JPG, PNG), Word (.docx, .doc), Excel (.xlsx, .xls), CSV, and Text (.txt)</li>
+            <li>Maximum file size: 30MB per file</li>
+            <li>Files will be saved with "Pending" status</li>
+            <li>Use the "Extract All Pending" button on the document list to start text extraction</li>
+        </ul>
+    </div>
+</div>
+
+<script>
+// Drag and drop functionality
+const dropArea = document.getElementById('dropArea');
+const fileInput = document.getElementById('fileInput');
+const fileList = document.getElementById('fileList');
+const fileListContent = document.getElementById('fileListContent');
+const uploadButton = document.getElementById('uploadButton');
+const uploadForm = document.getElementById('uploadForm');
+
+// Store all selected files
+let selectedFiles = [];
+
+// Prevent default drag behaviors
+['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+    dropArea.addEventListener(eventName, preventDefaults, false);
+    document.body.addEventListener(eventName, preventDefaults, false);
+});
+
+function preventDefaults(e) {
+    e.preventDefault();
+    e.stopPropagation();
+}
+
+// Highlight drop area when item is dragged over it
+['dragenter', 'dragover'].forEach(eventName => {
+    dropArea.addEventListener(eventName, () => {
+        dropArea.style.borderColor = '#2563eb';
+        dropArea.style.background = '#eff6ff';
+    }, false);
+});
+
+['dragleave', 'drop'].forEach(eventName => {
+    dropArea.addEventListener(eventName, () => {
+        dropArea.style.borderColor = '#d1d5db';
+        dropArea.style.background = '#f9fafb';
+    }, false);
+});
+
+// Handle dropped files
+dropArea.addEventListener('drop', (e) => {
+    const dt = e.dataTransfer;
+    const files = dt.files;
+    handleFiles(files);
+}, false);
+
+// Handle file input change
+fileInput.addEventListener('change', (e) => {
+    handleFiles(e.target.files);
+});
+
+// Before form submit, update the file input with all selected files
+uploadForm.addEventListener('submit', (e) => {
+    if (selectedFiles.length === 0) {
+        e.preventDefault();
+        alert('Please select files to upload');
+        return;
+    }
+    
+    // Create a new DataTransfer object to hold our files
+    const dataTransfer = new DataTransfer();
+    selectedFiles.forEach(file => {
+        dataTransfer.items.add(file);
+    });
+    
+    // Update the file input with all selected files
+    fileInput.files = dataTransfer.files;
+});
+
+/**
+ * Display selected files in a list with file info and remove buttons
+ * @param {FileList} files - The selected files to display
+ */
+function handleFiles(files) {
+    if (files.length === 0) return;
+    
+    // Add new files to selectedFiles array
+    Array.from(files).forEach(file => {
+        // Check if file already exists (by name and size)
+        const exists = selectedFiles.some(f => f.name === file.name && f.size === file.size);
+        if (!exists) {
+            selectedFiles.push(file);
+        }
+    });
+    
+    // Show the container
+    fileList.style.display = 'block';
+    
+    // Render all files
+    renderFileList();
+}
+
+/**
+ * Render the complete file list
+ */
+function renderFileList() {
+    fileListContent.innerHTML = '';
+    
+    selectedFiles.forEach((file, index) => {
+        // Create container for file item
+        const fileItem = document.createElement('div');
+        fileItem.style.cssText = 'display: flex; align-items: center; justify-content: space-between; padding: 12px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px;';
+        
+        // Create file info section (icon + name + size)
+        const fileInfo = document.createElement('div');
+        fileInfo.style.cssText = 'display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0;';
+        
+        // Get appropriate icon based on file type
+        const fileIcon = getFileIcon(file.name);
+        fileInfo.innerHTML = `
+            ${fileIcon}
+            <div style="min-width: 0; flex: 1;">
+                <div style="font-weight: 500; color: #374151; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${file.name}</div>
+                <div style="color: #6b7280; font-size: 12px; margin-top: 2px;">${formatFileSize(file.size)}</div>
+            </div>
+        `;
+        
+        // Create remove button with X icon
+        const removeButton = document.createElement('button');
+        removeButton.type = 'button';
+        removeButton.innerHTML = `
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <path d="M12 4L4 12M4 4l8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+        `;
+        removeButton.style.cssText = 'padding: 6px; background: transparent; border: none; color: #6b7280; cursor: pointer; border-radius: 4px; display: flex; align-items: center; justify-content: center; transition: background 0.2s;';
+        removeButton.onmouseover = () => removeButton.style.background = '#e5e7eb';
+        removeButton.onmouseout = () => removeButton.style.background = 'transparent';
+        
+        // Handle file removal
+        removeButton.onclick = () => {
+            // Remove file from array
+            selectedFiles.splice(index, 1);
+            
+            // Re-render the list
+            if (selectedFiles.length === 0) {
+                fileList.style.display = 'none';
+                uploadButton.disabled = true;
+                uploadButton.style.background = '#d1d5db';
+                uploadButton.style.cursor = 'not-allowed';
+            } else {
+                renderFileList();
+            }
+        };
+        
+        // Assemble the file item
+        fileItem.appendChild(fileInfo);
+        fileItem.appendChild(removeButton);
+        fileListContent.appendChild(fileItem);
+    });
+    
+    // Enable upload button once files are selected
+    if (selectedFiles.length > 0) {
+        uploadButton.disabled = false;
+        uploadButton.style.background = '#2563eb';
+        uploadButton.style.cursor = 'pointer';
+        uploadButton.onmouseover = () => uploadButton.style.background = '#1d4ed8';
+        uploadButton.onmouseout = () => uploadButton.style.background = '#2563eb';
+    }
+}
+
+function getFileIcon(filename) {
+    const ext = filename.split('.').pop().toLowerCase();
+    
+    // Define color based on file type
+    let color;
+    if (ext === 'pdf') {
+        color = '#ef4444';  // Red for PDF
+    } else if (['jpg', 'jpeg', 'png'].includes(ext)) {
+        color = '#3b82f6';  // Blue for images
+    } else if (['docx', 'doc'].includes(ext)) {
+        color = '#2563eb';  // Dark blue for Word
+    } else if (['xlsx', 'xls'].includes(ext)) {
+        color = '#10b981';  // Green for Excel
+    } else if (ext === 'csv') {
+        color = '#059669';  // Emerald for CSV
+    } else if (ext === 'txt') {
+        color = '#6b7280';  // Gray for text
+    } else {
+        color = '#8b5cf6';  // Purple for others
+    }
+    
+    return `
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" style="flex-shrink: 0;">
+            <rect x="6" y="4" width="20" height="24" rx="2" fill="${color}" opacity="0.1"/>
+            <path d="M18 4H10a2 2 0 00-2 2v20a2 2 0 002 2h12a2 2 0 002-2V12l-6-8z" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M18 4v8h6" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+    `;
+}
+
+function formatFileSize(bytes) {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + ' ' + sizes[i];
+}
+</script>
+{% endblock %}

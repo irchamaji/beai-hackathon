@@ -1,0 +1,355 @@
+{% extends 'web/base.html' %}
+
+{% block title %}Mappings - Evidence Document Mapping{% endblock %}
+
+{% block content %}
+<div style="max-width: 1600px; margin: 0 auto; padding: 20px;">
+    <!-- Header -->
+    <div style="margin-bottom: 30px;">
+        <h1 style="margin: 0 0 10px 0; color: #1a1a1a; font-size: 32px;">Document-Question Mappings</h1>
+        <p style="margin: 0; color: #666; font-size: 16px;">Review and manage AI-generated document mappings</p>
+    </div>
+
+    <!-- Statistics Dashboard -->
+    <div style="background: white; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; margin-bottom: 20px; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
+        <div style="display: flex; align-items: center; gap: 24px; flex-wrap: wrap;">
+            <div>
+                <span style="color: #6b7280; font-size: 13px;">Total:</span>
+                <span style="font-size: 20px; font-weight: 600; color: #1a1a1a; margin-left: 6px;">{{ statistics.total }}</span>
+            </div>
+            <div style="width: 1px; height: 24px; background: #e5e7eb;"></div>
+            <div>
+                <span style="color: #6b7280; font-size: 13px;">AI-Mapped:</span>
+                <span style="font-size: 20px; font-weight: 600; color: #3b82f6; margin-left: 6px;">{{ statistics.ai_mapped }}</span>
+            </div>
+            <div>
+                <span style="color: #6b7280; font-size: 13px;">Verified:</span>
+                <span style="font-size: 20px; font-weight: 600; color: #10b981; margin-left: 6px;">{{ statistics.verified }}</span>
+            </div>
+            <div>
+                <span style="color: #6b7280; font-size: 13px;">Rejected:</span>
+                <span style="font-size: 20px; font-weight: 600; color: #ef4444; margin-left: 6px;">{{ statistics.rejected }}</span>
+            </div>
+            <div style="width: 1px; height: 24px; background: #e5e7eb;"></div>
+            <div>
+                <span style="color: #6b7280; font-size: 13px;">High:</span>
+                <span style="font-size: 20px; font-weight: 600; color: #10b981; margin-left: 6px;">{{ statistics.high_confidence }}</span>
+            </div>
+            <div>
+                <span style="color: #6b7280; font-size: 13px;">Medium:</span>
+                <span style="font-size: 20px; font-weight: 600; color: #f59e0b; margin-left: 6px;">{{ statistics.medium_confidence }}</span>
+            </div>
+            <div>
+                <span style="color: #6b7280; font-size: 13px;">Low:</span>
+                <span style="font-size: 20px; font-weight: 600; color: #ef4444; margin-left: 6px;">{{ statistics.low_confidence }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters & Search -->
+    <div style="background: white; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+        <form method="get" style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <!-- Status Filter -->
+            <div style="flex: 0 0 auto;">
+                <select name="status" 
+                        style="padding: 10px 14px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; background: white; cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s;"
+                        onfocus="this.style.borderColor='#3b82f6'; this.style.boxShadow='0 0 0 3px rgba(59, 130, 246, 0.1)';"
+                        onblur="this.style.borderColor='#d1d5db'; this.style.boxShadow='none';">
+                    <option value="">All Status</option>
+                    <option value="ai_mapped" {% if current_status == 'ai_mapped' %}selected{% endif %}>AI-Mapped</option>
+                    <option value="verified" {% if current_status == 'verified' %}selected{% endif %}>Verified</option>
+                    <option value="rejected" {% if current_status == 'rejected' %}selected{% endif %}>Rejected</option>
+                </select>
+            </div>
+
+            <!-- Confidence Filter -->
+            <div style="flex: 0 0 auto;">
+                <select name="confidence" 
+                        style="padding: 10px 14px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; background: white; cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s;"
+                        onfocus="this.style.borderColor='#3b82f6'; this.style.boxShadow='0 0 0 3px rgba(59, 130, 246, 0.1)';"
+                        onblur="this.style.borderColor='#d1d5db'; this.style.boxShadow='none';">
+                    <option value="">All Confidence</option>
+                    <option value="high" {% if current_confidence == 'high' %}selected{% endif %}>High (≥70%)</option>
+                    <option value="medium" {% if current_confidence == 'medium' %}selected{% endif %}>Medium (40-69%)</option>
+                    <option value="low" {% if current_confidence == 'low' %}selected{% endif %}>Low (<40%)</option>
+                </select>
+            </div>
+
+            <!-- Search -->
+            <div style="flex: 1 1 300px; min-width: 200px;">
+                <div style="position: relative;">
+                    <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #9ca3af; font-size: 14px; pointer-events: none;"></i>
+                    <input type="text" 
+                           name="search" 
+                           value="{{ current_search }}" 
+                           placeholder="Search questions or documents..." 
+                           style="width: 100%; padding: 10px 14px 10px 36px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; transition: border-color 0.2s, box-shadow 0.2s;"
+                           onfocus="this.style.borderColor='#3b82f6'; this.style.boxShadow='0 0 0 3px rgba(59, 130, 246, 0.1)';"
+                           onblur="this.style.borderColor='#d1d5db'; this.style.boxShadow='none';">
+                </div>
+            </div>
+
+            <!-- Buttons -->
+            <div style="flex: 0 0 auto; display: flex; gap: 8px; margin-left: auto;">
+                <button type="submit" 
+                        style="padding: 10px 20px; background: #2563eb; color: white; border: none; border-radius: 6px; font-weight: 500; font-size: 14px; cursor: pointer; transition: background 0.2s; display: inline-flex; align-items: center; gap: 6px;"
+                        onmouseover="this.style.background='#1d4ed8'" 
+                        onmouseout="this.style.background='#2563eb'">
+                    <i class="fa-solid fa-filter" style="font-size: 13px;"></i>
+                    Apply
+                </button>
+                {% if current_status or current_confidence or current_search %}
+                <a href="{% url 'mapping_list' %}" 
+                   style="padding: 10px 16px; background: #f3f4f6; color: #374151; border-radius: 6px; text-decoration: none; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; transition: background 0.2s;"
+                   onmouseover="this.style.background='#e5e7eb'" 
+                   onmouseout="this.style.background='#f3f4f6'"
+                   title="Clear all filters">
+                    <i class="fa-solid fa-xmark" style="font-size: 14px;"></i>
+                    Clear
+                </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    {% if mappings %}
+        <!-- Bulk Actions Bar -->
+        <form method="post" action="{% url 'mapping_bulk_action' %}" id="bulkForm" style="background: white; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: none;">
+            {% csrf_token %}
+            <div style="display: flex; align-items: center; gap: 16px;">
+                <span id="selectedCount" style="color: #374151; font-weight: 500;">0 selected</span>
+                <select name="action" id="bulk-action" style="padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 6px; background: white; font-size: 14px; cursor: pointer;">
+                    <option value="">Bulk Actions...</option>
+                    <option value="verify">Mark as Verified</option>
+                    <option value="reject">Mark as Rejected</option>
+                    <option value="reset">Reset to AI-Mapped</option>
+                    <option value="delete">Delete</option>
+                </select>
+                <button type="submit" style="padding: 8px 16px; background: #2563eb; color: white; border: none; border-radius: 6px; font-weight: 500; cursor: pointer;">
+                    Apply
+                </button>
+                <button type="button" onclick="clearSelection()" style="padding: 8px 16px; background: #f3f4f6; color: #374151; border: none; border-radius: 6px; font-weight: 500; cursor: pointer;">
+                    Clear Selection
+                </button>
+            </div>
+        </form>
+
+        <!-- Mappings Table -->
+        <div style="background: white; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="background: #f9fafb; border-bottom: 1px solid #e5e7eb;">
+                        <th style="padding: 14px; width: 40px;">
+                            <input type="checkbox" id="selectAll" onclick="toggleSelectAll()" style="cursor: pointer; width: 16px; height: 16px;">
+                        </th>
+                        <th style="padding: 14px; text-align: left; font-weight: 600; color: #374151; font-size: 13px;">Question</th>
+                        <th style="padding: 14px; text-align: left; font-weight: 600; color: #374151; font-size: 13px;">Document</th>
+                        <th style="padding: 14px; text-align: center; font-weight: 600; color: #374151; font-size: 13px;">Confidence</th>
+                        <th style="padding: 14px; text-align: center; font-weight: 600; color: #374151; font-size: 13px;">Status</th>
+                        {% comment %} <th style="padding: 14px; text-align: center; font-weight: 600; color: #374151; font-size: 13px;">Mapped</th> {% endcomment %}
+                        <th style="padding: 14px; text-align: center; font-weight: 600; color: #374151; font-size: 13px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for mapping in mappings %}
+                    <tr style="border-bottom: 1px solid #e5e7eb;" onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background='white'">
+                        <td style="padding: 14px;">
+                            <input type="checkbox" name="mapping_ids" value="{{ mapping.id }}" class="mapping-checkbox" form="bulkForm" onclick="updateBulkBar()" style="cursor: pointer; width: 16px; height: 16px;">
+                        </td>
+                        <td style="padding: 14px;">
+                            <a href="{% url 'question_detail' mapping.question.id %}" style="color: #2563eb; text-decoration: none; font-weight: 500; display: block; margin-bottom: 4px;"
+                               onmouseover="this.style.textDecoration='underline'" 
+                               onmouseout="this.style.textDecoration='none'">
+                                Q{{ mapping.question.question_number }}
+                            </a>
+                            <div style="color: #6b7280; font-size: 13px; line-height: 1.4; max-width: 300px;">
+                                {{ mapping.question.question_text|truncatewords:12 }}
+                            </div>
+                        </td>
+                        <td style="padding: 14px;">
+                            <a href="{% url 'document_detail' mapping.document.id %}" style="color: #2563eb; text-decoration: none; font-weight: 500; display: flex; align-items: center; gap: 6px;"
+                               onmouseover="this.style.textDecoration='underline'" 
+                               onmouseout="this.style.textDecoration='none'">
+                                <i class="fa-solid fa-file-lines" style="font-size: 14px; flex-shrink: 0;"></i>
+                                <span style="max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ mapping.document.filename }}</span>
+                            </a>
+                        </td>
+                        <td style="padding: 14px; text-align: center;">
+                            {% if mapping.confidence_score >= 0.7 %}
+                                <span style="display: inline-flex; align-items: center; padding: 4px 10px; background: #d1fae5; color: #065f46; border-radius: 6px; font-size: 13px; font-weight: 600;">
+                                    {% widthratio mapping.confidence_score 1 100 %}%
+                                </span>
+                            {% elif mapping.confidence_score >= 0.4 %}
+                                <span style="display: inline-flex; align-items: center; padding: 4px 10px; background: #fef3c7; color: #92400e; border-radius: 6px; font-size: 13px; font-weight: 600;">
+                                    {% widthratio mapping.confidence_score 1 100 %}%
+                                </span>
+                            {% else %}
+                                <span style="display: inline-flex; align-items: center; padding: 4px 10px; background: #fee2e2; color: #991b1b; border-radius: 6px; font-size: 13px; font-weight: 600;">
+                                    {% widthratio mapping.confidence_score 1 100 %}%
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td style="padding: 14px; text-align: center;">
+                            {% if mapping.mapping_status == 'verified' %}
+                                <span style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; background: #d1fae5; color: #065f46; border-radius: 6px; font-size: 12px; font-weight: 500;">
+                                    Verified
+                                </span>
+                            {% elif mapping.mapping_status == 'rejected' %}
+                                <span style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; background: #fee2e2; color: #991b1b; border-radius: 6px; font-size: 12px; font-weight: 500;">
+                                    Rejected
+                                </span>
+                            {% else %}
+                                <span style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; background: #dbeafe; color: #1e40af; border-radius: 6px; font-size: 12px; font-weight: 500;">
+                                    AI-Mapped
+                                </span>
+                            {% endif %}
+                        </td>
+                        {% comment %} <td style="padding: 14px; text-align: center; color: #6b7280; font-size: 13px;">
+                            {{ mapping.mapped_at|date:"M d, Y" }}
+                        </td> {% endcomment %}
+                        <td style="padding: 14px;">
+                            <div style="display: flex; justify-content: center; gap: 6px;">
+                                <a href="{% url 'mapping_detail' mapping.id %}" style="padding: 6px 10px; background: white; color: #374151; border: 1px solid #d1d5db; border-radius: 6px; text-decoration: none; font-size: 12px; font-weight: 500; transition: all 0.2s; display: inline-flex; align-items: center; gap: 4px;"
+                                   onmouseover="this.style.background='#f9fafb'; this.style.borderColor='#9ca3af';" 
+                                   onmouseout="this.style.background='white'; this.style.borderColor='#d1d5db';"
+                                   title="View details">
+                                    <i class="fa-solid fa-eye" style="font-size: 11px;"></i>
+                                    View
+                                </a>
+                                {% if mapping.mapping_status == 'ai_mapped' %}
+                                <form method="post" action="{% url 'mapping_verify' mapping.id %}" style="margin: 0;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{% url 'mapping_list' %}?{{ request.GET.urlencode }}">
+                                    <button type="submit" style="padding: 8px 10px; background: white; color: #059669; border: 1px solid #10b981; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 4px;"
+                                            onmouseover="this.style.background='#d1fae5'; this.style.borderColor='#059669';" 
+                                            onmouseout="this.style.background='white'; this.style.borderColor='#10b981';"
+                                            title="Verify mapping">
+                                        <i class="fa-solid fa-check" style="font-size: 11px;"></i>
+                                        Verify
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if is_paginated %}
+        <div style="margin-top: 24px; display: flex; justify-content: center; align-items: center; gap: 8px;">
+            {% if page_obj.has_previous %}
+                <a href="?page=1{% if current_status %}&status={{ current_status }}{% endif %}{% if current_confidence %}&confidence={{ current_confidence }}{% endif %}{% if current_search %}&search={{ current_search }}{% endif %}" 
+                   style="padding: 8px 12px; background: white; border: 1px solid #e5e7eb; border-radius: 6px; color: #374151; text-decoration: none; font-size: 14px; transition: background 0.2s;"
+                   onmouseover="this.style.background='#f9fafb'" 
+                   onmouseout="this.style.background='white'">
+                    First
+                </a>
+                <a href="?page={{ page_obj.previous_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}{% if current_confidence %}&confidence={{ current_confidence }}{% endif %}{% if current_search %}&search={{ current_search }}{% endif %}" 
+                   style="padding: 8px 12px; background: white; border: 1px solid #e5e7eb; border-radius: 6px; color: #374151; text-decoration: none; font-size: 14px; transition: background 0.2s;"
+                   onmouseover="this.style.background='#f9fafb'" 
+                   onmouseout="this.style.background='white'">
+                    Previous
+                </a>
+            {% endif %}
+
+            <span style="padding: 8px 16px; background: #f3f4f6; border-radius: 6px; color: #374151; font-size: 14px; font-weight: 500;">
+                Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+            </span>
+
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}{% if current_confidence %}&confidence={{ current_confidence }}{% endif %}{% if current_search %}&search={{ current_search }}{% endif %}" 
+                   style="padding: 8px 12px; background: white; border: 1px solid #e5e7eb; border-radius: 6px; color: #374151; text-decoration: none; font-size: 14px; transition: background 0.2s;"
+                   onmouseover="this.style.background='#f9fafb'" 
+                   onmouseout="this.style.background='white'">
+                    Next
+                </a>
+                <a href="?page={{ page_obj.paginator.num_pages }}{% if current_status %}&status={{ current_status }}{% endif %}{% if current_confidence %}&confidence={{ current_confidence }}{% endif %}{% if current_search %}&search={{ current_search }}{% endif %}" 
+                   style="padding: 8px 12px; background: white; border: 1px solid #e5e7eb; border-radius: 6px; color: #374151; text-decoration: none; font-size: 14px; transition: background 0.2s;"
+                   onmouseover="this.style.background='#f9fafb'" 
+                   onmouseout="this.style.background='white'">
+                    Last
+                </a>
+            {% endif %}
+        </div>
+        {% endif %}
+
+    {% else %}
+        <!-- Empty State -->
+        <div style="background: white; border: 2px dashed #e5e7eb; border-radius: 12px; padding: 60px 20px; text-align: center;">
+            <svg width="64" height="64" viewBox="0 0 64 64" fill="none" style="margin: 0 auto 20px; display: block; opacity: 0.5;">
+                <path d="M32 16v32M16 32h32" stroke="#9ca3af" stroke-width="3" stroke-linecap="round"/>
+                <rect x="12" y="12" width="40" height="40" rx="4" stroke="#9ca3af" stroke-width="3" stroke-dasharray="6 6"/>
+            </svg>
+            <h2 style="margin: 0 0 12px 0; color: #374151; font-size: 24px;">No Mappings Found</h2>
+            <p style="margin: 0 0 24px 0; color: #6b7280; font-size: 16px;">
+                {% if current_status or current_confidence or current_search %}
+                    Try adjusting your filters or clearing them to see all mappings
+                {% else %}
+                    Upload documents and trigger AI mapping to see mappings here
+                {% endif %}
+            </p>
+            {% if current_status or current_confidence or current_search %}
+            <a href="{% url 'mapping_list' %}" 
+               style="display: inline-flex; align-items: center; gap: 8px; padding: 12px 24px; background: #2563eb; color: white; border-radius: 8px; text-decoration: none; font-weight: 500; transition: background 0.2s;"
+               onmouseover="this.style.background='#1d4ed8'" 
+               onmouseout="this.style.background='#2563eb'">
+                Clear Filters
+            </a>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+
+<script>
+function toggleSelectAll() {
+    const selectAll = document.getElementById('selectAll');
+    const checkboxes = document.querySelectorAll('.mapping-checkbox');
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = selectAll.checked;
+    });
+    updateBulkBar();
+}
+
+function updateBulkBar() {
+    const checkboxes = document.querySelectorAll('.mapping-checkbox:checked');
+    const count = checkboxes.length;
+    const bulkForm = document.getElementById('bulkForm');
+    const selectedCount = document.getElementById('selectedCount');
+    
+    if (count > 0) {
+        bulkForm.style.display = 'block';
+        selectedCount.textContent = `${count} selected`;
+    } else {
+        bulkForm.style.display = 'none';
+        document.getElementById('selectAll').checked = false;
+    }
+}
+
+function clearSelection() {
+    document.querySelectorAll('.mapping-checkbox').forEach(checkbox => {
+        checkbox.checked = false;
+    });
+    document.getElementById('selectAll').checked = false;
+    updateBulkBar();
+}
+
+// Handle bulk form submission
+document.getElementById('bulkForm').addEventListener('submit', function(e) {
+    const action = this.querySelector('select[name="action"]').value;
+    if (!action) {
+        e.preventDefault();
+        alert('Please select an action');
+        return;
+    }
+    
+    if (action === 'delete') {
+        if (!confirm('Are you sure you want to delete the selected mappings?')) {
+            e.preventDefault();
+        }
+    }
+});
+</script>
+{% endblock %}

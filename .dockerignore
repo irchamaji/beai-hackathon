@@ -1,0 +1,57 @@
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv
+
+# Django
+*.log
+db.sqlite3
+db.sqlite3-journal
+/media
+/staticfiles
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.local
+.env.production
+.env.*.local
+
+# Documentation
+README.md
+DEPLOYMENT_GUIDE.md
+prd.md
+
+# Deployment
+deploy.sh
+docker-compose.dev.yml
+
+# Test files
+test_*.py
+
+# Rye/uv
+.rye
+requirements-dev.lock
+
+# Node modules (if any)
+node_modules

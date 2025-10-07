@@ -1,0 +1,80 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: beai_postgres
+    environment:
+      POSTGRES_DB: beai_db
+      POSTGRES_USER: beai_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U beai_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - beai_network
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: beai_web
+    image: ${DOCKER_USERNAME:-local}/beai:latest
+    environment:
+      - DATABASE_URL=postgresql://beai_user:${DB_PASSWORD}@db:5432/beai_db
+      - ARK_API_KEY=${ARK_API_KEY}
+      - SECRET_KEY=${SECRET_KEY}
+      - DEBUG=False
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS}
+    volumes:
+      - media_files:/app/media
+      - static_files:/app/staticfiles
+      - logs:/app/logs
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - beai_network
+
+  nginx:
+    image: nginx:alpine
+    container_name: beai_nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - static_files:/app/staticfiles:ro
+      - media_files:/app/media:ro
+      - ./certbot/conf:/etc/letsencrypt:ro
+      - ./certbot/www:/var/www/certbot:ro
+    depends_on:
+      - web
+    restart: unless-stopped
+    networks:
+      - beai_network
+
+  certbot:
+    image: certbot/certbot:latest
+    container_name: beai_certbot
+    volumes:
+      - ./certbot/conf:/etc/letsencrypt
+      - ./certbot/www:/var/www/certbot
+    entrypoint: "/bin/sh -c 'trap exit TERM; while :; do certbot renew; sleep 12h & wait $$!; done;'"
+    networks:
+      - beai_network
+
+volumes:
+  postgres_data:
+  media_files:
+  static_files:
+  logs:
+
+networks:
+  beai_network:
+    driver: bridge

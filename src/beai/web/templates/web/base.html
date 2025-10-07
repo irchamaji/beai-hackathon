@@ -1,0 +1,269 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Intelligent evidence document mapping system for Indeks KAMI assessment">
+    <title>{% block title %}Evidence Document Mapping{% endblock %}</title>
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous">
+    
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="{% static 'web/css/main.css' %}">
+    <link rel="stylesheet" href="{% static 'web/css/navigation.css' %}">
+    <link rel="stylesheet" href="{% static 'web/css/components.css' %}">
+    <link rel="stylesheet" href="{% static 'web/css/styles.css' %}">
+    
+    <!-- Additional inline styles for specific components -->
+    <style>
+        /* Navigation styles */
+        .navbar {
+            background-color: #2c3e50;
+            padding: 1rem 2rem;
+            margin-bottom: 2rem;
+        }
+        .navbar-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .navbar-brand {
+            color: white;
+            font-size: 1.5rem;
+            font-weight: bold;
+            text-decoration: none;
+        }
+        .navbar-menu {
+            display: flex;
+            gap: 1.5rem;
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+        .navbar-menu a {
+            color: #ecf0f1;
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+        }
+        .navbar-menu a:hover {
+            background-color: #34495e;
+        }
+        .navbar-menu a.active {
+            background-color: #3498db;
+        }
+        /* Toast Notifications */
+        .messages {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-width: 400px;
+            pointer-events: none;
+        }
+        .alert {
+            pointer-events: auto;
+            padding: 16px 20px;
+            border-radius: 12px;
+            margin: 0;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15), 0 4px 10px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            backdrop-filter: blur(10px);
+            animation: slideInRight 0.3s ease-out;
+            transition: all 0.3s ease;
+            min-width: 300px;
+        }
+        @keyframes slideInRight {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        .alert:hover {
+            transform: translateX(-4px);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2), 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+        .alert-icon {
+            font-size: 20px;
+            flex-shrink: 0;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .alert-content {
+            flex: 1;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        .alert-dismiss {
+            background: none;
+            border: none;
+            color: inherit;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 0;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0.6;
+            transition: opacity 0.2s;
+            flex-shrink: 0;
+        }
+        .alert-dismiss:hover {
+            opacity: 1;
+        }
+        .alert-success {
+            background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+            border: 1px solid #a8d5a8;
+            color: #155724;
+        }
+        .alert-error {
+            background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+            border: 1px solid #f1a8a8;
+            color: #721c24;
+        }
+        .alert-warning {
+            background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+            border: 1px solid #ffd97d;
+            color: #856404;
+        }
+        .alert-info {
+            background: linear-gradient(135deg, #d1ecf1 0%, #bee5eb 100%);
+            border: 1px solid #9dd6e0;
+            color: #0c5460;
+        }
+        /* Mobile responsive */
+        @media (max-width: 768px) {
+            .messages {
+                right: 10px;
+                left: 10px;
+                max-width: none;
+            }
+            .alert {
+                min-width: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Skip to main content link for accessibility -->
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    
+    <!-- Navigation Bar -->
+    <nav class="navbar" role="navigation" aria-label="Main navigation">
+        <div class="navbar-content">
+            <a href="{% url 'document_list' %}" class="navbar-brand" aria-label="Evidence Mapping Home">
+                {% comment %} <span aria-hidden="true">📄</span> {% endcomment %}
+                Evidence Mapping
+            </a>
+            
+            <!-- Mobile menu toggle -->
+            <button type="button" 
+                    class="navbar-toggle" 
+                    data-nav-toggle
+                    aria-expanded="false" 
+                    aria-controls="navbar-menu"
+                    aria-label="Toggle navigation menu">
+                <span class="navbar-toggle-icon"></span>
+            </button>
+            
+            <ul class="navbar-menu" id="navbar-menu" data-nav-menu role="menubar">
+                <li role="none">
+                    <a href="{% url 'document_list' %}" 
+                        role="menuitem"
+                        {% if 'document' in request.resolver_match.url_name or request.resolver_match.url_name == 'upload' %}class="active" aria-current="page"{% endif %}>
+                        <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
+                        Documents
+                    </a>
+                </li>
+                <li role="none">
+                    <a href="{% url 'question_list' %}" 
+                        role="menuitem"
+                        {% if 'question' in request.resolver_match.url_name %}class="active" aria-current="page"{% endif %}>
+                        <i class="fa-solid fa-circle-question" aria-hidden="true"></i>
+                        Questions
+                    </a>
+                </li>
+                <li role="none">
+                    <a href="{% url 'mapping_list' %}" 
+                        role="menuitem"
+                        {% if 'mapping' in request.resolver_match.url_name %}class="active" aria-current="page"{% endif %}>
+                        <i class="fa-solid fa-link" aria-hidden="true"></i>
+                        Mappings
+                    </a>
+                </li>
+                {% comment %} <li role="none">
+                    <a href="/admin/" 
+                        role="menuitem"
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        aria-label="Admin panel (opens in new tab)">
+                        <i class="fa-solid fa-gear" aria-hidden="true"></i>
+                        Admin
+                    </a>
+                </li> {% endcomment %}
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Messages -->
+    {% if messages %}
+    <div class="messages" role="alert" aria-live="polite">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}" data-auto-dismiss="5000">
+            <span class="alert-icon" aria-hidden="true">
+                {% if message.tags == 'success' %}
+                    <i class="fa-solid fa-circle-check"></i>
+                {% elif message.tags == 'error' %}
+                    <i class="fa-solid fa-circle-xmark"></i>
+                {% elif message.tags == 'warning' %}
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                {% else %}
+                    <i class="fa-solid fa-circle-info"></i>
+                {% endif %}
+            </span>
+            <div class="alert-content">
+                {{ message }}
+            </div>
+            <button type="button" class="alert-dismiss" aria-label="Close message">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Main Content -->
+    <main id="main-content" class="container" role="main">
+        {% block content %}{% endblock %}
+    </main>
+    
+    <!-- Loading Overlay (will be created by JS) -->
+    <div id="loading-overlay"></div>
+    
+    <!-- Screen reader announcements -->
+    <div id="screen-reader-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+    
+    <!-- Scripts -->
+    <script src="{% static 'web/js/main.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

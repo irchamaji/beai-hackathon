@@ -1,0 +1,401 @@
+{% extends 'web/base.html' %}
+
+{% block title %}Documents - Evidence Document Mapping{% endblock %}
+
+{% block content %}
+<div style="max-width: 1400px; margin: 0 auto; padding: 20px;">
+    <!-- Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+        <div>
+            <h1 style="margin: 0 0 10px 0; color: #1a1a1a; font-size: 32px;">Documents</h1>
+            <p style="margin: 0; color: #666; font-size: 16px;">Manage uploaded evidence documents and their mappings</p>
+        </div>
+        <div style="display: flex; gap: 12px;">
+            {% if statistics.completed > 0 %}
+            <form method="post" action="{% url 'bulk_mapping' %}" style="margin: 0;">
+                {% csrf_token %}
+                <button type="submit" 
+                        onclick="return confirm('Start AI mapping for {{ statistics.completed }} completed document(s)? This will re-map all documents to questions.')"
+                        style="background: #8b5cf6; color: white; padding: 12px 24px; border: none; border-radius: 8px; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; transition: background 0.2s; cursor: pointer;"
+                        onmouseover="this.style.background='#7c3aed'" 
+                        onmouseout="this.style.background='#8b5cf6'">
+                    <i class="fa-solid fa-brain" style="font-size: 16px;" aria-hidden="true"></i>
+                    Bulk Mapping
+                </button>
+            </form>
+            {% endif %}
+            {% if statistics.pending > 0 %}
+            <form method="post" action="{% url 'extract_all_pending' %}" style="margin: 0;">
+                {% csrf_token %}
+                <button type="submit" 
+                        onclick="return confirm('Start extraction for {{ statistics.pending }} pending document(s)?')"
+                        style="background: #10b981; color: white; padding: 12px 24px; border: none; border-radius: 8px; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; transition: background 0.2s; cursor: pointer;"
+                        onmouseover="this.style.background='#059669'" 
+                        onmouseout="this.style.background='#10b981'">
+                    <i class="fa-solid fa-wand-magic-sparkles" style="font-size: 16px;" aria-hidden="true"></i>
+                    Extract ({{ statistics.pending }})
+                </button>
+            </form>
+            {% endif %}
+            <a href="{% url 'document_upload' %}" 
+                style="background: #2563eb; color: white; padding: 10px 24px; border-radius: 8px; text-decoration: none; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; transition: background 0.2s; cursor: pointer;"
+                onmouseover="this.style.background='#1d4ed8'" 
+                onmouseout="this.style.background='#2563eb'">
+                <i class="fa-solid fa-cloud-arrow-up" style="font-size: 16px;" aria-hidden="true"></i>
+                Upload Docs
+            </a>
+        </div>
+    </div>
+
+    <!-- Statistics Dashboard -->
+    <div style="background: white; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; margin-bottom: 20px; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
+        <div style="display: flex; align-items: center; gap: 24px; flex-wrap: wrap;">
+            <div>
+                <span style="color: #6b7280; font-size: 13px;">Total:</span>
+                <span style="font-size: 20px; font-weight: 600; color: #1a1a1a; margin-left: 6px;">{{ statistics.total }}</span>
+            </div>
+            <div style="width: 1px; height: 24px; background: #e5e7eb;"></div>
+            <div>
+                <span style="color: #6b7280; font-size: 13px;">Extracted:</span>
+                <span style="font-size: 20px; font-weight: 600; color: #10b981; margin-left: 6px;">{{ statistics.completed }}</span>
+            </div>
+            <div>
+                <span style="color: #6b7280; font-size: 13px;">Extracting:</span>
+                <span style="font-size: 20px; font-weight: 600; color: #3b82f6; margin-left: 6px;">{{ statistics.extracting }}</span>
+            </div>
+            <div>
+                <span style="color: #6b7280; font-size: 13px;">Pending:</span>
+                <span style="font-size: 20px; font-weight: 600; color: #f59e0b; margin-left: 6px;">{{ statistics.pending }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ongoing Extraction Status -->
+    {% if extraction_status.is_running %}
+    <div style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); animation: pulse 2s ease-in-out infinite;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <svg width="32" height="32" viewBox="0 0 32 32" style="animation: spin 2s linear infinite; flex-shrink: 0;">
+                    <circle cx="16" cy="16" r="13" stroke="rgba(255,255,255,0.3)" stroke-width="3" fill="none"/>
+                    <circle cx="16" cy="16" r="13" stroke="white" stroke-width="3" fill="none" stroke-dasharray="20 62" stroke-linecap="round"/>
+                </svg>
+                <div>
+                    <h3 style="margin: 0; color: white; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 6px;">
+                        <i class="fa-solid fa-wand-magic-sparkles" style="font-size: 14px;"></i>
+                        Ongoing Extraction Process
+                    </h3>
+                    <p style="margin: 2px 0 0 0; color: rgba(255,255,255,0.85); font-size: 12px;">
+                        Extracting text from documents...
+                    </p>
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 20px;">
+                <div style="text-align: center;">
+                    <span style="color: rgba(255,255,255,0.75); font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; display: block;">Progress</span>
+                    <div style="font-size: 16px; font-weight: 700; color: white; margin-top: 2px;">
+                        {{ extraction_status.completed_extractions }}/{{ extraction_status.total_documents }}
+                    </div>
+                </div>
+                <div style="text-align: center;">
+                    <span style="color: rgba(255,255,255,0.75); font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; display: block;">Success</span>
+                    <div style="font-size: 16px; font-weight: 700; color: #d1fae5; margin-top: 2px;">
+                        {{ extraction_status.successful_extractions }}
+                    </div>
+                </div>
+                <div style="text-align: center;">
+                    <span style="color: rgba(255,255,255,0.75); font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; display: block;">Failed</span>
+                    <div style="font-size: 16px; font-weight: 700; color: #ef4444; margin-top: 2px;">
+                        {{ extraction_status.failed_extractions }}
+                    </div>
+                </div>
+                <div style="width: 120px;">
+                    <div style="background: rgba(255,255,255,0.2); border-radius: 3px; height: 6px; overflow: hidden;">
+                        <div style="background: white; height: 100%; width: {{ extraction_status.current_progress }}%; transition: width 0.3s ease;"></div>
+                    </div>
+                    <div style="text-align: center; color: rgba(255,255,255,0.9); font-size: 11px; font-weight: 600; margin-top: 3px;">
+                        {{ extraction_status.current_progress }}%
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Error Messages (if any) -->
+        {% if extraction_status.failed_extractions > 0 and extraction_status.error_messages %}
+        <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.2);">
+            <div style="color: rgba(255,255,255,0.9); font-size: 13px; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+                <i class="fa-solid fa-triangle-exclamation" style="font-size: 12px;"></i>
+                Failed Documents:
+            </div>
+            <div style="max-height: 150px; overflow-y: auto;">
+                {% for error_msg in extraction_status.error_messages %}
+                <div style="background: rgba(239, 68, 68, 0.2); border-left: 3px solid #ef4444; padding: 6px 10px; margin-bottom: 4px; border-radius: 4px; font-size: 12px; color: white;">
+                    {{ error_msg }}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <script>
+        // Auto-refresh page every 3 seconds while extraction is ongoing
+        setTimeout(function() {
+            location.reload();
+        }, 3000);
+    </script>
+    {% endif %}
+
+    <!-- Ongoing Mapping Status -->
+    {% if mapping_status.is_running %}
+    <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); animation: pulse 2s ease-in-out infinite;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <svg width="32" height="32" viewBox="0 0 32 32" style="animation: spin 2s linear infinite; flex-shrink: 0;">
+                    <circle cx="16" cy="16" r="13" stroke="rgba(255,255,255,0.3)" stroke-width="3" fill="none"/>
+                    <circle cx="16" cy="16" r="13" stroke="white" stroke-width="3" fill="none" stroke-dasharray="20 62" stroke-linecap="round"/>
+                </svg>
+                <div>
+                    <h3 style="margin: 0; color: white; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 6px;">
+                        <i class="fa-solid fa-brain" style="font-size: 14px;"></i>
+                        Ongoing Mapping Process
+                    </h3>
+                    <p style="margin: 2px 0 0 0; color: rgba(255,255,255,0.85); font-size: 12px;">
+                        AI is mapping documents to questions...
+                    </p>
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 20px;">
+                <div style="text-align: center;">
+                    <span style="color: rgba(255,255,255,0.75); font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; display: block;">Progress</span>
+                    <div style="font-size: 16px; font-weight: 700; color: white; margin-top: 2px;">
+                        {{ mapping_status.completed_mappings }}/{{ mapping_status.total_documents }}
+                    </div>
+                </div>
+                <div style="text-align: center;">
+                    <span style="color: rgba(255,255,255,0.75); font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; display: block;">Success</span>
+                    <div style="font-size: 16px; font-weight: 700; color: #10b981; margin-top: 2px;">
+                        {{ mapping_status.successful_mappings }}
+                    </div>
+                </div>
+                <div style="text-align: center;">
+                    <span style="color: rgba(255,255,255,0.75); font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; display: block;">Failed</span>
+                    <div style="font-size: 16px; font-weight: 700; color: #ef4444; margin-top: 2px;">
+                        {{ mapping_status.failed_mappings }}
+                    </div>
+                </div>
+                <div style="width: 120px;">
+                    <div style="background: rgba(255,255,255,0.2); border-radius: 3px; height: 6px; overflow: hidden;">
+                        <div style="background: white; height: 100%; width: {{ mapping_status.current_progress }}%; transition: width 0.3s ease;"></div>
+                    </div>
+                    <div style="text-align: center; color: rgba(255,255,255,0.9); font-size: 11px; font-weight: 600; margin-top: 3px;">
+                        {{ mapping_status.current_progress }}%
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Error Messages (if any) -->
+        {% if mapping_status.failed_mappings > 0 and mapping_status.error_messages %}
+        <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.2);">
+            <div style="color: rgba(255,255,255,0.9); font-size: 13px; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+                <i class="fa-solid fa-triangle-exclamation" style="font-size: 12px;"></i>
+                Failed Documents:
+            </div>
+            <div style="max-height: 150px; overflow-y: auto;">
+                {% for error_msg in mapping_status.error_messages %}
+                <div style="background: rgba(239, 68, 68, 0.2); border-left: 3px solid #ef4444; padding: 6px 10px; margin-bottom: 4px; border-radius: 4px; font-size: 12px; color: white;">
+                    {{ error_msg }}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <style>
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 2px 4px rgba(0,0,0,0.1), 0 0 0 0 rgba(102, 126, 234, 0.6); }
+            50% { box-shadow: 0 2px 4px rgba(0,0,0,0.1), 0 0 0 8px rgba(102, 126, 234, 0); }
+        }
+    </style>
+    
+    <script>
+        // Auto-refresh page every 3 seconds while mapping is ongoing
+        setTimeout(function() {
+            location.reload();
+        }, 3000);
+    </script>
+    {% endif %}
+
+    {% if documents %}
+        <!-- Documents Table -->
+        <div style="background: white; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="background: #f9fafb; border-bottom: 1px solid #e5e7eb;">
+                        <th style="padding: 16px; text-align: left; font-weight: 600; color: #374151; font-size: 14px;">Filename</th>
+                        <th style="padding: 16px; text-align: left; font-weight: 600; color: #374151; font-size: 14px;">Type</th>
+                        <th style="padding: 16px; text-align: left; font-weight: 600; color: #374151; font-size: 14px;">Status</th>
+                        <th style="padding: 16px; text-align: left; font-weight: 600; color: #374151; font-size: 14px;">Mappings</th>
+                        <th style="padding: 16px; text-align: left; font-weight: 600; color: #374151; font-size: 14px;">Uploaded</th>
+                        <th style="padding: 16px; text-align: center; font-weight: 600; color: #374151; font-size: 14px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for document in documents %}
+                    <tr style="border-bottom: 1px solid #e5e7eb;" onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background='white'">
+                        <td style="padding: 16px;">
+                            <a href="{% url 'document_detail' document.id %}" 
+                                style="color: #2563eb; text-decoration: none; font-weight: 500; display: flex; align-items: center; gap: 8px;"
+                                onmouseover="this.style.textDecoration='underline'" 
+                                onmouseout="this.style.textDecoration='none'">
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink: 0;">
+                                    <path d="M9 2H4a2 2 0 00-2 2v8a2 2 0 002 2h8a2 2 0 002-2V7l-5-5z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <path d="M9 2v5h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                                <span style="max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ document.filename }}</span>
+                            </a>
+                        </td>
+                        <td style="padding: 16px;">
+                            <span style="display: inline-flex; align-items: center; padding: 4px 12px; background: #f3f4f6; border-radius: 6px; font-size: 13px; color: #374151; font-weight: 500;">
+                                {{ document.file_type|upper }}
+                            </span>
+                        </td>
+                        <td style="padding: 16px;">
+                            {% if document.status == 'completed' %}
+                                <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: #d1fae5; color: #065f46; border-radius: 6px; font-size: 13px; font-weight: 500;">
+                                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                                        <circle cx="6" cy="6" r="5" fill="currentColor"/>
+                                    </svg>
+                                    Completed
+                                </span>
+                            {% elif document.status == 'extracting' %}
+                                <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: #dbeafe; color: #1e40af; border-radius: 6px; font-size: 13px; font-weight: 500;">
+                                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                                        <circle cx="6" cy="6" r="5" fill="currentColor"/>
+                                    </svg>
+                                    Extracting
+                                </span>
+                            {% elif document.status == 'failed' %}
+                                <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: #fee2e2; color: #991b1b; border-radius: 6px; font-size: 13px; font-weight: 500;">
+                                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                                        <circle cx="6" cy="6" r="5" fill="currentColor"/>
+                                    </svg>
+                                    Failed
+                                </span>
+                            {% else %}
+                                <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: #fef3c7; color: #92400e; border-radius: 6px; font-size: 13px; font-weight: 500;">
+                                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                                        <circle cx="6" cy="6" r="5" fill="currentColor"/>
+                                    </svg>
+                                    Pending
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td style="padding: 16px;">
+                            {% with mapping_count=document.mappings.count %}
+                                {% if mapping_count > 0 %}
+                                    <span style="display: inline-flex; align-items: center; padding: 4px 12px; background: #dbeafe; color: #1e40af; border-radius: 6px; font-size: 13px; font-weight: 600;">
+                                        {{ mapping_count }} mapping{{ mapping_count|pluralize }}
+                                    </span>
+                                {% else %}
+                                    <span style="color: #9ca3af; font-size: 13px;">No mappings</span>
+                                {% endif %}
+                            {% endwith %}
+                        </td>
+                        <td style="padding: 16px; color: #6b7280; font-size: 14px;">
+                            {{ document.created_at|date:"M d, Y" }}
+                            <div style="font-size: 12px; color: #9ca3af; margin-top: 2px;">
+                                {{ document.created_at|date:"g:i A" }}
+                            </div>
+                        </td>
+                        <td style="padding: 16px;">
+                            <div style="display: flex; justify-content: center; gap: 8px;">
+                                <a href="{% url 'document_detail' document.id %}" 
+                                    style="padding: 6px 12px; background: white; color: #374151; border: 1px solid #d1d5db; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 500; transition: all 0.2s; display: inline-flex; align-items: center; gap: 4px;"
+                                    onmouseover="this.style.background='#f9fafb'; this.style.borderColor='#9ca3af';" 
+                                    onmouseout="this.style.background='white'; this.style.borderColor='#d1d5db';"
+                                    title="View details">
+                                    <i class="fa-solid fa-eye" style="font-size: 11px;"></i>
+                                    View
+                                </a>
+                                <a href="{% url 'document_delete' document.id %}" 
+                                    style="padding: 6px 12px; background: white; color: #dc2626; border: 1px solid #ef4444; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 500; transition: all 0.2s; display: inline-flex; align-items: center; gap: 4px;"
+                                    onmouseover="this.style.background='#fee2e2'; this.style.borderColor='#dc2626';" 
+                                    onmouseout="this.style.background='white'; this.style.borderColor='#ef4444';"
+                                    onclick="return confirm('Are you sure you want to delete {{ document.filename }}?')"
+                                    title="Delete document">
+                                    <i class="fa-solid fa-trash" style="font-size: 11px;"></i>
+                                    Delete
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if is_paginated %}
+        <div style="margin-top: 30px; display: flex; justify-content: center; align-items: center; gap: 8px;">
+            {% if page_obj.has_previous %}
+                <a href="?page=1" 
+                    style="padding: 8px 12px; background: white; border: 1px solid #e5e7eb; border-radius: 6px; color: #374151; text-decoration: none; font-size: 14px; transition: background 0.2s;"
+                    onmouseover="this.style.background='#f9fafb'" 
+                    onmouseout="this.style.background='white'">
+                    First
+                </a>
+                <a href="?page={{ page_obj.previous_page_number }}" 
+                    style="padding: 8px 12px; background: white; border: 1px solid #e5e7eb; border-radius: 6px; color: #374151; text-decoration: none; font-size: 14px; transition: background 0.2s;"
+                    onmouseover="this.style.background='#f9fafb'" 
+                    onmouseout="this.style.background='white'">
+                    Previous
+                </a>
+            {% endif %}
+
+            <span style="padding: 8px 16px; background: #f3f4f6; border-radius: 6px; color: #374151; font-size: 14px; font-weight: 500;">
+                Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+            </span>
+
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}" 
+                    style="padding: 8px 12px; background: white; border: 1px solid #e5e7eb; border-radius: 6px; color: #374151; text-decoration: none; font-size: 14px; transition: background 0.2s;"
+                    onmouseover="this.style.background='#f9fafb'" 
+                    onmouseout="this.style.background='white'">
+                    Next
+                </a>
+                <a href="?page={{ page_obj.paginator.num_pages }}" 
+                    style="padding: 8px 12px; background: white; border: 1px solid #e5e7eb; border-radius: 6px; color: #374151; text-decoration: none; font-size: 14px; transition: background 0.2s;"
+                    onmouseover="this.style.background='#f9fafb'" 
+                    onmouseout="this.style.background='white'">
+                    Last
+                </a>
+            {% endif %}
+        </div>
+        {% endif %}
+
+    {% else %}
+        <!-- Empty State -->
+        <div style="background: white; border: 2px dashed #e5e7eb; border-radius: 12px; padding: 60px 20px; text-align: center;">
+            <svg width="64" height="64" viewBox="0 0 64 64" fill="none" style="margin: 0 auto 20px; display: block; opacity: 0.5;">
+                <path d="M36 8H16a4 4 0 00-4 4v40a4 4 0 004 4h32a4 4 0 004-4V24L36 8z" stroke="#9ca3af" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M36 8v16h16" stroke="#9ca3af" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <h2 style="margin: 0 0 12px 0; color: #374151; font-size: 24px;">No Documents Yet</h2>
+            <p style="margin: 0 0 24px 0; color: #6b7280; font-size: 16px;">Upload your first evidence document to get started</p>
+            <a href="{% url 'document_upload' %}" 
+               style="display: inline-flex; align-items: center; gap: 8px; padding: 12px 24px; background: #2563eb; color: white; border-radius: 8px; text-decoration: none; font-weight: 500; font-size: 14px; transition: background 0.2s; cursor: pointer;"
+               onmouseover="this.style.background='#1d4ed8'" 
+               onmouseout="this.style.background='#2563eb'">
+                <i class="fa-solid fa-cloud-arrow-up" style="font-size: 16px;" aria-hidden="true"></i>
+                Upload Documents
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

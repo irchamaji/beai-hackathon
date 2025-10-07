@@ -1,0 +1,152 @@
+{% extends 'web/base.html' %}
+
+{% block title %}{{ action }} Question - Evidence Document Mapping{% endblock %}
+
+{% block content %}
+<div style="max-width: 900px; margin: 0 auto; padding: 20px;">
+    <!-- Header -->
+    <div style="margin-bottom: 30px;">
+        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 10px;">
+            <a href="{% url 'question_list' %}" 
+                style="display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; background: #f3f4f6; border-radius: 6px; text-decoration: none; transition: background 0.2s;"
+                onmouseover="this.style.background='#e5e7eb'" 
+                onmouseout="this.style.background='#f3f4f6'"
+                title="Back to questions">
+                <i class="fa-solid fa-arrow-left" style="color: #374151; font-size: 14px;"></i>
+            </a>
+            <h1 style="margin: 0; color: #1a1a1a; font-size: 32px;">{{ action }} Question</h1>
+        </div>
+        <p style="margin: 0; color: #666; font-size: 16px; padding-left: 44px;">
+            {% if action == 'Create' %}Add a new assessment question to the system{% else %}Update the question details below{% endif %}
+        </p>
+    </div>
+
+    <!-- Form Container -->
+    <div style="background: white; border: 1px solid #e5e7eb; border-radius: 12px; padding: 32px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+        <form method="post">
+            {% csrf_token %}
+            
+            <!-- Row 1: Question Number and Category -->
+            <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 16px; margin-bottom: 24px;">
+                <!-- Question Number -->
+                <div>
+                    <label for="{{ form.question_number.id_for_label }}" style="display: block; color: #374151; font-size: 14px; font-weight: 600; margin-bottom: 8px;">
+                        Question Number <span style="color: #ef4444;">*</span>
+                    </label>
+                    <input type="text" 
+                            name="{{ form.question_number.name }}" 
+                            id="{{ form.question_number.id_for_label }}"
+                            value="{{ form.question_number.value|default:'' }}"
+                            placeholder="e.g., 1, 2.a, 3.b.1"
+                            required
+                            style="width: 100%; padding: 10px 14px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; transition: border-color 0.2s, box-shadow 0.2s;"
+                            onfocus="this.style.borderColor='#3b82f6'; this.style.boxShadow='0 0 0 3px rgba(59, 130, 246, 0.1)';"
+                            onblur="this.style.borderColor='#d1d5db'; this.style.boxShadow='none';">
+                    <span style="display: block; font-size: 13px; color: #6b7280; margin-top: 6px;">
+                        Unique identifier
+                    </span>
+                    {% if form.question_number.errors %}
+                        {% for error in form.question_number.errors %}
+                        <span style="display: block; color: #ef4444; font-size: 13px; margin-top: 6px;">
+                            <i class="fa-solid fa-circle-exclamation" style="margin-right: 4px;"></i>{{ error }}
+                        </span>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+
+                <!-- Category -->
+                <div>
+                    <label for="{{ form.category.id_for_label }}" style="display: block; color: #374151; font-size: 14px; font-weight: 600; margin-bottom: 8px;">
+                        Category
+                    </label>
+                    <input type="text" 
+                            name="{{ form.category.name }}" 
+                            id="{{ form.category.id_for_label }}"
+                            value="{{ form.category.value|default:'' }}"
+                            placeholder="e.g., Governance, Risk Management, Compliance"
+                            style="width: 100%; padding: 10px 14px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; transition: border-color 0.2s, box-shadow 0.2s;"
+                            onfocus="this.style.borderColor='#3b82f6'; this.style.boxShadow='0 0 0 3px rgba(59, 130, 246, 0.1)';"
+                            onblur="this.style.borderColor='#d1d5db'; this.style.boxShadow='none';">
+                    <span style="display: block; font-size: 13px; color: #6b7280; margin-top: 6px;">
+                        Optional: Organize by category
+                    </span>
+                    {% if form.category.errors %}
+                        {% for error in form.category.errors %}
+                        <span style="display: block; color: #ef4444; font-size: 13px; margin-top: 6px;">
+                            <i class="fa-solid fa-circle-exclamation" style="margin-right: 4px;"></i>{{ error }}
+                        </span>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Row 2: Question Text -->
+            <div style="margin-bottom: 24px;">
+                <label for="{{ form.question_text.id_for_label }}" style="display: block; color: #374151; font-size: 14px; font-weight: 600; margin-bottom: 8px;">
+                    Question Text <span style="color: #ef4444;">*</span>
+                </label>
+                <textarea name="{{ form.question_text.name }}" 
+                            id="{{ form.question_text.id_for_label }}"
+                            rows="4"
+                            required
+                            placeholder="Enter the full assessment question text..."
+                            style="width: 100%; padding: 10px 14px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; font-family: inherit; resize: vertical; transition: border-color 0.2s, box-shadow 0.2s;"
+                            onfocus="this.style.borderColor='#3b82f6'; this.style.boxShadow='0 0 0 3px rgba(59, 130, 246, 0.1)';"
+                            onblur="this.style.borderColor='#d1d5db'; this.style.boxShadow='none';">{{ form.question_text.value|default:'' }}</textarea>
+                <span style="display: block; font-size: 13px; color: #6b7280; margin-top: 6px;">
+                    The complete text of the assessment question (preferably in Bahasa Indonesia)
+                </span>
+                {% if form.question_text.errors %}
+                    {% for error in form.question_text.errors %}
+                    <span style="display: block; color: #ef4444; font-size: 13px; margin-top: 6px;">
+                        <i class="fa-solid fa-circle-exclamation" style="margin-right: 4px;"></i>{{ error }}
+                    </span>
+                    {% endfor %}
+                {% endif %}
+            </div>
+
+            <!-- Row 3: Helper Text -->
+            <div style="margin-bottom: 32px;">
+                <label for="{{ form.helper_text.id_for_label }}" style="display: block; color: #374151; font-size: 14px; font-weight: 600; margin-bottom: 8px;">
+                    Helper Text
+                </label>
+                <textarea name="{{ form.helper_text.name }}" 
+                            id="{{ form.helper_text.id_for_label }}"
+                            rows="3"
+                            placeholder="Provide guidance on what evidence documents should contain..."
+                            style="width: 100%; padding: 10px 14px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; font-family: inherit; resize: vertical; transition: border-color 0.2s, box-shadow 0.2s;"
+                            onfocus="this.style.borderColor='#3b82f6'; this.style.boxShadow='0 0 0 3px rgba(59, 130, 246, 0.1)';"
+                            onblur="this.style.borderColor='#d1d5db'; this.style.boxShadow='none';">{{ form.helper_text.value|default:'' }}</textarea>
+                <span style="display: block; font-size: 13px; color: #6b7280; margin-top: 6px;">
+                    Optional: Add guidance on what documents should contain to answer this question
+                </span>
+                {% if form.helper_text.errors %}
+                    {% for error in form.helper_text.errors %}
+                    <span style="display: block; color: #ef4444; font-size: 13px; margin-top: 6px;">
+                        <i class="fa-solid fa-circle-exclamation" style="margin-right: 4px;"></i>{{ error }}
+                    </span>
+                    {% endfor %}
+                {% endif %}
+            </div>
+
+            <!-- Form Actions -->
+            <div style="display: flex; gap: 12px; padding-top: 24px; border-top: 1px solid #e5e7eb;">
+                <button type="submit" 
+                        style="padding: 10px 24px; background: #2563eb; color: white; border: none; border-radius: 6px; font-weight: 500; font-size: 14px; cursor: pointer; transition: background 0.2s; display: inline-flex; align-items: center; gap: 8px;"
+                        onmouseover="this.style.background='#1d4ed8'" 
+                        onmouseout="this.style.background='#2563eb'">
+                    <i class="fa-solid fa-check" style="font-size: 14px;"></i>
+                    {% if action == 'Create' %}Create Question{% else %}Update Question{% endif %}
+                </button>
+                <a href="{% url 'question_list' %}" 
+                    style="padding: 10px 24px; background: #f3f4f6; color: #374151; border-radius: 6px; text-decoration: none; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; transition: background 0.2s;"
+                    onmouseover="this.style.background='#e5e7eb'" 
+                    onmouseout="this.style.background='#f3f4f6'">
+                    <i class="fa-solid fa-xmark" style="font-size: 14px;"></i>
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

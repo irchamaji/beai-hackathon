@@ -1,0 +1,192 @@
+/* ==========================================================================
+   Navigation Component Styles
+   ========================================================================== */
+
+.navbar {
+    background-color: var(--color-gray-800);
+    box-shadow: var(--shadow-md);
+    position: sticky;
+    top: 0;
+    z-index: var(--z-sticky);
+    transition: box-shadow var(--transition-base);
+}
+
+.navbar-content {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: var(--spacing-4) var(--spacing-6);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--spacing-4);
+}
+
+.navbar-brand {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-3);
+    color: white;
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-semibold);
+    text-decoration: none;
+    transition: opacity var(--transition-fast);
+}
+
+.navbar-brand:hover {
+    opacity: 0.9;
+    color: white;
+}
+
+.navbar-brand:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 4px;
+    border-radius: var(--radius-sm);
+}
+
+.navbar-menu {
+    display: flex;
+    gap: var(--spacing-2);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    align-items: center;
+}
+
+.navbar-menu li {
+    margin: 0;
+}
+
+.navbar-menu a {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-2);
+    color: var(--color-gray-300);
+    text-decoration: none;
+    padding: var(--spacing-2) var(--spacing-4);
+    border-radius: var(--radius-lg);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    transition: all var(--transition-fast);
+    white-space: nowrap;
+}
+
+.navbar-menu a:hover {
+    background-color: var(--color-gray-700);
+    color: white;
+}
+
+.navbar-menu a.active {
+    background-color: var(--color-primary);
+    color: white;
+}
+
+.navbar-menu a:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 2px;
+}
+
+/* Mobile Menu Toggle */
+.navbar-toggle {
+    display: none;
+    background: none;
+    border: none;
+    color: white;
+    cursor: pointer;
+    padding: var(--spacing-2);
+    border-radius: var(--radius-md);
+    transition: background-color var(--transition-fast);
+}
+
+.navbar-toggle:hover {
+    background-color: var(--color-gray-700);
+}
+
+.navbar-toggle:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 2px;
+}
+
+.navbar-toggle-icon {
+    display: block;
+    width: 24px;
+    height: 2px;
+    background-color: white;
+    position: relative;
+    transition: background-color var(--transition-base);
+}
+
+.navbar-toggle-icon::before,
+.navbar-toggle-icon::after {
+    content: '';
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background-color: white;
+    transition: transform var(--transition-base);
+}
+
+.navbar-toggle-icon::before {
+    transform: translateY(-8px);
+}
+
+.navbar-toggle-icon::after {
+    transform: translateY(8px);
+}
+
+.navbar-toggle[aria-expanded="true"] .navbar-toggle-icon {
+    background-color: transparent;
+}
+
+.navbar-toggle[aria-expanded="true"] .navbar-toggle-icon::before {
+    transform: rotate(45deg);
+}
+
+.navbar-toggle[aria-expanded="true"] .navbar-toggle-icon::after {
+    transform: rotate(-45deg);
+}
+
+/* Responsive Navigation */
+@media (max-width: 767px) {
+    .navbar-content {
+        flex-wrap: wrap;
+    }
+    
+    .navbar-toggle {
+        display: block;
+    }
+    
+    .navbar-menu {
+        flex-direction: column;
+        width: 100%;
+        gap: 0;
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height var(--transition-base);
+    }
+    
+    .navbar-menu.expanded {
+        max-height: 500px;
+        padding-top: var(--spacing-4);
+    }
+    
+    .navbar-menu li {
+        width: 100%;
+    }
+    
+    .navbar-menu a {
+        width: 100%;
+        padding: var(--spacing-3) var(--spacing-4);
+        border-radius: 0;
+    }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+    .navbar-menu {
+        gap: var(--spacing-1);
+    }
+    
+    .navbar-menu a {
+        padding: var(--spacing-2) var(--spacing-3);
+        font-size: var(--font-size-xs);
+    }
+}

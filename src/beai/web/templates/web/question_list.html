@@ -1,0 +1,185 @@
+{% extends 'web/base.html' %}
+
+{% block title %}Questions - Evidence Document Mapping{% endblock %}
+
+{% block content %}
+<div style="max-width: 1400px; margin: 0 auto; padding: 20px;">
+    <!-- Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+        <div>
+            <h1 style="margin: 0 0 10px 0; color: #1a1a1a; font-size: 32px;">Assessment Questions</h1>
+            <p style="margin: 0; color: #666; font-size: 16px;">Manage assessment questions for evidence mapping</p>
+        </div>
+        <a href="{% url 'question_create' %}" 
+           style="background: #2563eb; color: white; padding: 10px 24px; border-radius: 8px; text-decoration: none; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; transition: background 0.2s;"
+           onmouseover="this.style.background='#1d4ed8'" 
+           onmouseout="this.style.background='#2563eb'">
+            <i class="fa-solid fa-circle-plus" style="font-size: 16px;" aria-hidden="true"></i>
+            Add Question
+        </a>
+    </div>
+
+    <!-- Statistics Dashboard -->
+    <div style="background: white; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; margin-bottom: 20px; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
+        <div style="display: flex; align-items: center; gap: 24px; flex-wrap: wrap;">
+            <div>
+                <span style="color: #6b7280; font-size: 13px;">Total:</span>
+                <span style="font-size: 20px; font-weight: 600; color: #1a1a1a; margin-left: 6px;">{{ statistics.total }}</span>
+            </div>
+            <div style="width: 1px; height: 24px; background: #e5e7eb;"></div>
+            <div>
+                <span style="color: #6b7280; font-size: 13px;">Mapped:</span>
+                <span style="font-size: 20px; font-weight: 600; color: #10b981; margin-left: 6px;">{{ statistics.mapped }}</span>
+            </div>
+            <div>
+                <span style="color: #6b7280; font-size: 13px;">Unmapped:</span>
+                <span style="font-size: 20px; font-weight: 600; color: #f59e0b; margin-left: 6px;">{{ statistics.unmapped }}</span>
+            </div>
+            <div style="width: 1px; height: 24px; background: #e5e7eb;"></div>
+            <div>
+                <span style="color: #6b7280; font-size: 13px;">Categories:</span>
+                <span style="font-size: 20px; font-weight: 600; color: #3b82f6; margin-left: 6px;">{{ statistics.categories }}</span>
+            </div>
+        </div>
+    </div>
+
+    {% if questions %}
+        <!-- Questions Table -->
+        <div style="background: white; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="background: #f9fafb; border-bottom: 1px solid #e5e7eb;">
+                        <th style="padding: 16px; text-align: left; font-weight: 600; color: #374151; font-size: 14px; width: 80px;">No.</th>
+                        <th style="padding: 16px; text-align: left; font-weight: 600; color: #374151; font-size: 14px;">Question Text</th>
+                        {% comment %} <th style="padding: 16px; text-align: left; font-weight: 600; color: #374151; font-size: 14px;">Helper Text</th> {% endcomment %}
+                        <th style="padding: 16px; text-align: left; font-weight: 600; color: #374151; font-size: 14px; width: 150px;">Category</th>
+                        <th style="padding: 16px; text-align: center; font-weight: 600; color: #374151; font-size: 14px; width: 200px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for question in questions %}
+                    <tr style="border-bottom: 1px solid #e5e7eb;" onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background='white'">
+                        <td style="padding: 16px;">
+                            <span style="display: inline-flex; align-items: center; padding: 4px 12px; background: #dbeafe; color: #1e40af; border-radius: 6px; font-size: 13px; font-weight: 600;">
+                                {{ question.question_number }}
+                            </span>
+                        </td>
+                        <td style="padding: 16px;">
+                            <a href="{% url 'question_detail' question.pk %}" 
+                                style="color: #2563eb; text-decoration: none; font-weight: 500; display: block;"
+                                onmouseover="this.style.textDecoration='underline'" 
+                                onmouseout="this.style.textDecoration='none'"
+                                title="{{ question.question_text }}">
+                                <div style="max-width: 400px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                    {{ question.question_text }}
+                                </div>
+                            </a>
+                        </td>
+                        {% comment %} <td style="padding: 16px; color: #6b7280; font-size: 14px;">
+                            <div style="max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ question.helper_text }}">
+                                {{ question.helper_text|truncatewords:15 }}
+                            </div>
+                        </td> {% endcomment %}
+                        <td style="padding: 16px;">
+                            {% if question.category %}
+                                <span style="display: inline-flex; align-items: center; padding: 4px 12px; background: #dbeafe; color: #1e40af; border-radius: 6px; font-size: 13px; font-weight: 500;">
+                                    {{ question.category }}
+                                </span>
+                            {% else %}
+                                <span style="color: #9ca3af; font-size: 13px;">No category</span>
+                            {% endif %}
+                        </td>
+                        <td style="padding: 16px;">
+                            <div style="display: flex; justify-content: center; gap: 8px;">
+                                <a href="{% url 'question_detail' question.pk %}" 
+                                    style="padding: 6px 12px; background: white; color: #374151; border: 1px solid #d1d5db; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 500; transition: all 0.2s; display: inline-flex; align-items: center; gap: 4px;"
+                                    onmouseover="this.style.background='#f9fafb'; this.style.borderColor='#9ca3af';" 
+                                    onmouseout="this.style.background='white'; this.style.borderColor='#d1d5db';"
+                                    title="View details">
+                                    <i class="fa-solid fa-eye" style="font-size: 11px;"></i>
+                                    View
+                                </a>
+                                <a href="{% url 'question_update' question.pk %}" 
+                                    style="padding: 6px 12px; background: white; color: #1e40af; border: 1px solid #3b82f6; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 500; transition: all 0.2s; display: inline-flex; align-items: center; gap: 4px;"
+                                    onmouseover="this.style.background='#dbeafe'; this.style.borderColor='#1d4ed8';" 
+                                    onmouseout="this.style.background='white'; this.style.borderColor='#3b82f6';"
+                                    title="Edit question">
+                                    <i class="fa-solid fa-pen" style="font-size: 11px;"></i>
+                                    Edit
+                                </a>
+                                <a href="{% url 'question_delete' question.pk %}" 
+                                    style="padding: 6px 12px; background: white; color: #dc2626; border: 1px solid #ef4444; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 500; transition: all 0.2s; display: inline-flex; align-items: center; gap: 4px;"
+                                    onmouseover="this.style.background='#fee2e2'; this.style.borderColor='#dc2626';" 
+                                    onmouseout="this.style.background='white'; this.style.borderColor='#ef4444';"
+                                    onclick="return confirm('Are you sure you want to delete question {{ question.question_number }}?')"
+                                    title="Delete question">
+                                    <i class="fa-solid fa-trash" style="font-size: 11px;"></i>
+                                    Delete
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if is_paginated %}
+        <div style="margin-top: 30px; display: flex; justify-content: center; align-items: center; gap: 8px;">
+            {% if page_obj.has_previous %}
+                <a href="?page=1" 
+                   style="padding: 8px 12px; background: white; border: 1px solid #e5e7eb; border-radius: 6px; color: #374151; text-decoration: none; font-size: 14px; transition: background 0.2s;"
+                   onmouseover="this.style.background='#f9fafb'" 
+                   onmouseout="this.style.background='white'">
+                    First
+                </a>
+                <a href="?page={{ page_obj.previous_page_number }}" 
+                   style="padding: 8px 12px; background: white; border: 1px solid #e5e7eb; border-radius: 6px; color: #374151; text-decoration: none; font-size: 14px; transition: background 0.2s;"
+                   onmouseover="this.style.background='#f9fafb'" 
+                   onmouseout="this.style.background='white'">
+                    Previous
+                </a>
+            {% endif %}
+
+            <span style="padding: 8px 16px; background: #f3f4f6; border-radius: 6px; color: #374151; font-size: 14px; font-weight: 500;">
+                Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+            </span>
+
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}" 
+                   style="padding: 8px 12px; background: white; border: 1px solid #e5e7eb; border-radius: 6px; color: #374151; text-decoration: none; font-size: 14px; transition: background 0.2s;"
+                   onmouseover="this.style.background='#f9fafb'" 
+                   onmouseout="this.style.background='white'">
+                    Next
+                </a>
+                <a href="?page={{ page_obj.paginator.num_pages }}" 
+                   style="padding: 8px 12px; background: white; border: 1px solid #e5e7eb; border-radius: 6px; color: #374151; text-decoration: none; font-size: 14px; transition: background 0.2s;"
+                   onmouseover="this.style.background='#f9fafb'" 
+                   onmouseout="this.style.background='white'">
+                    Last
+                </a>
+            {% endif %}
+        </div>
+        {% endif %}
+
+    {% else %}
+        <!-- Empty State -->
+        <div style="background: white; border: 2px dashed #e5e7eb; border-radius: 12px; padding: 60px 20px; text-align: center;">
+            <svg width="64" height="64" viewBox="0 0 64 64" fill="none" style="margin: 0 auto 20px; display: block; opacity: 0.5;">
+                <circle cx="32" cy="32" r="28" stroke="#9ca3af" stroke-width="3" stroke-linecap="round"/>
+                <path d="M32 20v16M32 44h.01" stroke="#9ca3af" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+            <h2 style="margin: 0 0 12px 0; color: #374151; font-size: 24px;">No Questions Yet</h2>
+            <p style="margin: 0 0 24px 0; color: #6b7280; font-size: 16px;">Create your first assessment question to get started</p>
+            <a href="{% url 'question_create' %}" 
+               style="display: inline-flex; align-items: center; gap: 8px; padding: 12px 24px; background: #2563eb; color: white; border-radius: 8px; text-decoration: none; font-weight: 500; font-size: 14px; transition: background 0.2s;"
+               onmouseover="this.style.background='#1d4ed8'" 
+               onmouseout="this.style.background='#2563eb'">
+                <i class="fa-solid fa-circle-plus" style="font-size: 16px;" aria-hidden="true"></i>
+                Add First Question
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
